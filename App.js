@@ -1,20 +1,54 @@
+import React from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { View, ActivityIndicator } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { AuthProvider, useAuth } from './src/store/AuthContext';
+import SignInScreen from './src/screens/SignInScreen';
+import FeedScreen from './src/screens/FeedScreen';
+import ClassMembersScreen from './src/screens/ClassMembersScreen';
 
-export default function App() {
+function Root() {
+  const { user, loading } = useAuth();
+  const [route, setRoute] = React.useState('feed'); // 'feed' | 'classMembers'
+  const [defaultYear, setDefaultYear] = React.useState(undefined);
+  if (loading) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+  if (!user) {
+    return <SignInScreen />;
+  }
   return (
-    <View style={styles.container}>
-      <Text>Open up App.js to start working on your app!</Text>
-      <StatusBar style="auto" />
+    <View style={{ flex: 1 }}>
+      {route === 'feed' ? (
+        <FeedScreen
+          onOpenClassMembers={(yr) => {
+            setDefaultYear(yr);
+            setRoute('classMembers');
+          }}
+        />
+      ) : (
+        <ClassMembersScreen
+          defaultYear={defaultYear}
+          onBack={() => setRoute('feed')}
+        />
+      )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
+        <AuthProvider>
+          <Root />
+        </AuthProvider>
+        <StatusBar style="dark" />
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
